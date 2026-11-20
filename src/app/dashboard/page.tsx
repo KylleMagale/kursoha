@@ -1,9 +1,10 @@
 import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { FilePlus2, Sparkles } from 'lucide-react'
+import { FilePlus2, LayoutTemplate, Sparkles } from 'lucide-react'
 import { SignOutButton } from '@/components/dashboard/sign-out-button'
 import { FadeIn } from '@/components/dashboard/fade-in'
+
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -70,6 +71,24 @@ export default async function DashboardPage() {
                 : 'No skills summary yet.'}
             </p>
           </div>
+
+          {/* Secondary action */}
+          <Link
+            href="/dashboard/templates"
+            className="group block bg-white rounded-2xl border-2 border-[#1B2A4A]/8 shadow-sm p-6 mt-5 hover:border-[#1170CD]/30 transition-colors"
+          >
+            <div className="flex items-start gap-4">
+              <div className="shrink-0 w-11 h-11 rounded-xl bg-[#1170CD]/10 flex items-center justify-center group-hover:bg-[#1170CD]/15 transition-colors">
+                <LayoutTemplate className="w-5 h-5 text-[#1170CD]" />
+              </div>
+              <div className="flex-1">
+                <h2 className="text-base font-semibold text-[#0F1E38]">Browse templates</h2>
+                <p className="text-sm text-[#425066] mt-0.5">
+                  Pick which resume layout to tailor into next.
+                </p>
+              </div>
+            </div>
+          </Link>
 
           {/* Quiet nudge, not a dead end */}
           <div className="mt-5 flex items-start gap-2 bg-[#1B2A4A]/[0.04] rounded-lg px-3.5 py-3">

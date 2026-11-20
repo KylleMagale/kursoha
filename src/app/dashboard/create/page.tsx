@@ -1,12 +1,14 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { Suspense, useState, useEffect } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
-import { AlertTriangle } from "lucide-react"
+import { AlertTriangle, LayoutTemplate } from "lucide-react"
+import Link from "next/link"
 import { createClient } from "@/utils/supabase/client"
 import type { JobEntryForm } from "@/app/onboarding/page"
 import type { ExperienceEntry } from "@/components/resume/template1"
+import { getTemplate } from "@/lib/resume-templates"
 
 type MatchLevel = "Strong Match" | "Partial Match" | "Limited Match"
 
@@ -25,8 +27,25 @@ interface ProfileLite {
   jobs: JobEntryForm[]
 }
 
-export default function CreateResumePage() {
+// `useSearchParams` opts this route out of static rendering, which Next.js
+// requires wrapping in Suspense for — split into a thin wrapper + the real
+// page so the Suspense boundary is just a loading flicker, not a rewrite.
+export default function CreateResumePageWrapper() {
+  return (
+    <Suspense fallback={null}>
+      <CreateResumePage />
+    </Suspense>
+  )
+}
+
+function CreateResumePage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+
+  // Resolves to the default template whenever the param is missing, unknown,
+  // or not yet available — see getTemplate in lib/resume-templates.
+  const templateMeta = getTemplate(searchParams.get("template"))
+
   const [jobDescription, setJobDescription] = useState("")
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -114,7 +133,7 @@ export default function CreateResumePage() {
           match_note: data.matchNote,
           tailored_experience: tailoredExperience,
           intro_message: data.introMessage,
-          template_id: "template1",
+          template_id: templateMeta.id,
         })
         .select("id")
         .single()
@@ -145,9 +164,12 @@ export default function CreateResumePage() {
         className="max-w-2xl mx-auto"
       >
         <h1 className="text-2xl font-semibold text-[#0F1E38] mb-2">Tailor a Resume</h1>
-        <p className="text-sm text-[#425066] mb-6">
-          Paste a job description below. Kursoha will honestly assess the fit, then generate
-          tailored bullet points for each job using your profile.
+        <p className="text-xs text-[#6B7A90] mb-6 flex items-center gap-1.5">
+          <LayoutTemplate className="w-3.5 h-3.5" />
+          Template: <span className="font-medium text-[#425066]">{templateMeta.name}</span>
+          <Link href="/dashboard/templates" className="text-[#1170CD] hover:underline ml-1">
+            Change
+          </Link>
         </p>
 
         {profile && profile.jobs.length === 0 && (

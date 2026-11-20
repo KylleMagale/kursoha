@@ -6,14 +6,15 @@ import { motion } from "framer-motion"
 import { CheckCircle2, AlertTriangle, XCircle, Download, ArrowLeft, Sparkles, Loader2, Pencil, Check } from "lucide-react"
 import { pdf } from "@react-pdf/renderer"
 import { createClient } from "@/utils/supabase/client"
-import Template1, { type ResumeData, type ExperienceEntry } from "@/components/resume/template1"
-import Template1PDF from "@/components/resume/template1-pdf"
+import type { ResumeData, ExperienceEntry } from "@/components/resume/template1"
+import { getTemplate } from "@/lib/resume-templates"
 import ResumePreview from "@/components/resume/resume-preview"
 
 type MatchLevel = "Strong Match" | "Partial Match" | "Limited Match"
 
 interface ResumeVersionRow {
   id: string
+  template_id: string
   match_level: MatchLevel
   match_note: string | null
   tailored_experience: ExperienceEntry[]
@@ -44,6 +45,9 @@ export function ResumeReview({
 
   const matchStyle = MATCH_STYLES[resumeVersion.match_level]
   const resumeData: ResumeData = { ...profile, experience }
+  const templateMeta = getTemplate(resumeVersion.template_id)
+  const Component = templateMeta.Component!
+  const PDFComponent = templateMeta.PDFComponent!
 
   const updateBullets = (jobIndex: number, raw: string) => {
     const next = [...experience]
@@ -69,7 +73,7 @@ export function ResumeReview({
   const handleDownload = async () => {
     setDownloading(true)
     try {
-      const blob = await pdf(<Template1PDF data={resumeData} />).toBlob()
+      const blob = await pdf(<PDFComponent data={resumeData} />).toBlob()
       const url = URL.createObjectURL(blob)
       const a = document.createElement("a")
       const safeName = (profile.fullName || "resume").trim().replace(/\s+/g, "_")
@@ -199,7 +203,7 @@ export function ResumeReview({
 
         <div className="rounded-xl bg-[#1B2A4A]/[0.06] p-2 sm:p-4">
           <ResumePreview>
-            <Template1 data={resumeData} />
+            <Component data={resumeData} />
           </ResumePreview>
         </div>
       </div>

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import { createClient } from "@/utils/supabase/client"
 
@@ -34,6 +34,10 @@ const emptyEducEntry = (): EducEntryForm => ({ degree: "", school: "", location:
 
 type FormState = {
   full_name: string
+  headline: string
+  tagline: string
+  location: string
+  links: string // one per line in the form; saved as a string[]
   phone: string
   expected_salary: string
   notice_period: string
@@ -53,6 +57,10 @@ type FormState = {
 
 const initialState: FormState = {
   full_name: "",
+  headline: "",
+  tagline: "",
+  location: "",
+  links: "",
   phone: "",
   expected_salary: "",
   notice_period: "30 Days Rendering",
@@ -100,9 +108,12 @@ function validateStep(step: number, form: FormState): Errors {
   return errors
 }
 
-export default function OnboardingPage() {
+function OnboardingPage() {
   const router = useRouter()
   const supabase = createClient()
+
+  const searchParams = useSearchParams()
+  const templateParam = searchParams.get("template")
 
   const [step, setStep] = useState(0)
   const [form, setForm] = useState<FormState>(initialState)
@@ -114,9 +125,13 @@ export default function OnboardingPage() {
 
   useEffect(() => {
     const loadProfile = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
+    const { data: { user } } = await supabase.auth.getUser()
       if (!user) {
-        router.push("/login")
+        const next = templateParam
+          ? `/onboarding?template=${encodeURIComponent(templateParam)}`
+          : "/onboarding"
+
+        router.push(`/login?next=${encodeURIComponent(next)}`)
         return
       }
 
@@ -129,6 +144,13 @@ export default function OnboardingPage() {
       if (fetchError) {
         console.error(fetchError)
       } else if (data) {
+        if (templateParam) {
+          router.replace(
+            `/dashboard/create?template=${encodeURIComponent(templateParam)}`
+          )
+          return
+        }
+
         setProfileId(data.id)
 
         // Migration path: profiles saved before structured experience existed
@@ -144,6 +166,10 @@ export default function OnboardingPage() {
 
         setForm({
           full_name: data.full_name ?? "",
+          headline: data.headline ?? "",
+          tagline: data.tagline ?? "",
+          location: data.location ?? "",
+          links: Array.isArray(data.links) ? data.links.join("\n") : "",
           phone: data.phone ?? "",
           expected_salary: data.expected_salary ?? "",
           notice_period: data.notice_period ?? "30 Days Rendering",
@@ -238,11 +264,17 @@ export default function OnboardingPage() {
       .map((c) => c.trim())
       .filter(Boolean)
 
+    const cleanedLinks = form.links
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+
     const payload = {
       ...form,
       work_experience: cleanedJobs,
       education: cleanedEducation,
       certifications: cleanedCertifications,
+      links: cleanedLinks,
       user_id: user.id,
       email: user.email,
     }
@@ -258,7 +290,11 @@ export default function OnboardingPage() {
       return
     }
 
-    router.push("/dashboard")
+    router.push(
+      templateParam
+        ? `/dashboard/create?template=${encodeURIComponent(templateParam)}`
+        : "/dashboard"
+    )
   }
 
   if (loading) {
@@ -319,6 +355,29 @@ export default function OnboardingPage() {
                       placeholder="Juan Dela Cruz"
                     />
                   </Field>
+
+                  <Field label="Professional Headline (optional)">
+                    <input
+                      type="text"
+                      value={form.headline}
+                      onChange={(e) => update("headline", e.target.value)}
+                      maxLength={80}
+                      className="input"
+                      placeholder="Customer Support Specialist"
+                    />
+                  </Field>
+
+                  <Field label="Tagline (optional)">
+                    <input
+                      type="text"
+                      value={form.tagline}
+                      onChange={(e) => update("tagline", e.target.value)}
+                      maxLength={120}
+                      className="input"
+                      placeholder="5 years in BPO and SaaS support, bilingual EN/FIL"
+                    />
+                  </Field>
+
                   <Field label="Phone" required error={errors.phone}>
                     <input
                       type="text"
@@ -328,6 +387,27 @@ export default function OnboardingPage() {
                       placeholder="+63 917 123 4567"
                     />
                   </Field>
+
+                  <Field label="Location (optional)">
+                    <input
+                      type="text"
+                      value={form.location}
+                      onChange={(e) => update("location", e.target.value)}
+                      className="input"
+                      placeholder="Cebu City, Philippines"
+                    />
+                  </Field>
+
+                  <Field label="Links (optional, one per line)">
+                    <textarea
+                      value={form.links}
+                      onChange={(e) => update("links", e.target.value)}
+                      rows={3}
+                      className="input"
+                      placeholder={"linkedin.com/in/yourname\ngithub.com/yourname\nyourportfolio.com"}
+                    />
+                  </Field>
+
                   <div className="grid grid-cols-2 gap-4">
                     <Field label="Expected Salary" required error={errors.expected_salary}>
                       <input
@@ -722,5 +802,15 @@ function OptionGroup({
         </button>
       ))}
     </div>
+  )
+}
+
+import { Suspense } from "react"
+
+export default function OnboardingPageWrapper() {
+  return (
+    <Suspense fallback={null}>
+      <OnboardingPage />
+    </Suspense>
   )
 }

@@ -8,6 +8,8 @@ import {
   AnimatePresence,
   useSpring,
   useReducedMotion,
+  useScroll, 
+  useMotionValueEvent
 } from "framer-motion"
 import { useLenis } from "lenis/react"
 import {
@@ -25,6 +27,10 @@ import {
   ClipboardCheck,
 } from "lucide-react"
 import GradientWaves from "@/components/ui/gradient-waves"
+import { useRouter } from "next/navigation"
+import { findTemplate } from "@/lib/resume-templates"
+import { SAMPLE_RESUME_DATA } from "@/lib/sample-resume-data"
+import ResumePreview from "@/components/resume/resume-preview"
 
 // Requires: npm install framer-motion lenis lucide-react
 //           npm install ogl   (for GradientWaves)
@@ -153,7 +159,16 @@ const slideVariants = {
 function HeroNav() {
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [navHidden, setNavHidden] = useState(false)
+  const router = useRouter()
   const lenis = useLenis()
+  const prefersReducedMotion = useReducedMotion()
+
+  const { scrollY } = useScroll()
+
+  useMotionValueEvent(scrollY, "change", (latest) => {
+    setNavHidden(latest > 80)
+  })
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40)
@@ -174,9 +189,13 @@ function HeroNav() {
 
   return (
     <motion.nav
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      transition={{ type: "spring", stiffness: 100, damping: 20 }}
+      initial={{ y: 0 }}
+      animate={{ y: navHidden ? "-100%" : "0%" }}
+      transition={
+        prefersReducedMotion
+          ? { duration: 0 }
+          : { duration: 0.3, ease: [0.22, 1, 0.36, 1] }
+      }
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
         scrolled ? "bg-[#EFF2F9]/90 backdrop-blur-md border-b border-[#1B2A4A]/8" : "bg-transparent"
       }`}
@@ -186,8 +205,16 @@ function HeroNav() {
           whileHover={{ scale: 1.05 }}
           transition={{ type: "spring", stiffness: 400, damping: 17 }}
         >
-          <Link href="/" aria-label="Kursoha home" className="inline-flex items-center">
-            <img src="/logo.svg" alt="Kursoha" className="h-15 w-auto" />
+          <Link
+            href="/"
+            aria-label="Kursoha home"
+            className="inline-flex items-center"
+            onClick={() => {
+              window.scrollTo({ top: 0, behavior: "smooth" })
+              setMobileOpen(false)
+            }}
+            >
+              <img src="/logo.svg" alt="Kursoha" className="h-15 w-auto" />
           </Link>
         </motion.div>
 
@@ -215,7 +242,7 @@ function HeroNav() {
         </div>
 
         <motion.button
-          onClick={() => scrollToSection("#get-started")}
+          onClick={() => router.push("/login")}
           className="hidden md:block bg-[#1170CD] text-white px-5 py-2.5 rounded-lg font-semibold text-sm relative overflow-hidden"
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
@@ -272,7 +299,9 @@ function HeroNav() {
                 </motion.button>
               ))}
               <motion.button
-                onClick={() => scrollToSection("#get-started")}
+                onClick={() => {setMobileOpen(false)
+                  router.push("/login")
+                }}
                 className="w-full bg-[#1170CD] text-white px-6 py-3 rounded-lg font-semibold text-sm mt-2"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -300,6 +329,16 @@ function TemplateShowcase() {
 
   const prefersReducedMotion = useReducedMotion()
   const current = TEMPLATES[currentIndex]
+
+  const router = useRouter()
+
+  const currentMeta = findTemplate(`template${current.id}`)
+  const isCurrentAvailable = !!currentMeta?.available
+  const CurrentComponent = currentMeta?.Component
+
+  const handleUseTemplate = (templateNumericId: number) => {
+    router.push(`/onboarding?template=template${templateNumericId}`)
+}
 
   // ---------------------------------------------------------------------------
   // 3D card tilt
@@ -714,25 +753,22 @@ function TemplateShowcase() {
                     </motion.div>
 
                     <motion.button
-                      className="
-                        px-5 py-2.5
-                        rounded-lg
-                        font-semibold
-                        text-sm
-                        w-full sm:w-auto
-                        relative
-                        overflow-hidden
-                        bg-[#1170CD]
-                        text-white
-                        mt-2
-                      "
+                      onClick={() =>
+                        isCurrentAvailable && handleUseTemplate(current.id)
+                      }
+                      disabled={!isCurrentAvailable}
+                      className={`px-5 py-2.5 rounded-lg font-semibold text-sm w-full sm:w-auto relative overflow-hidden mt-2 ${
+                        isCurrentAvailable
+                          ? "bg-[#1170CD] text-white"
+                          : "bg-[#1B2A4A]/10 text-[#6B7A90] cursor-not-allowed"
+                      }`}
                       whileHover={
-                        prefersReducedMotion
+                        prefersReducedMotion || !isCurrentAvailable
                           ? undefined
                           : { scale: 1.02 }
                       }
                       whileTap={
-                        prefersReducedMotion
+                        prefersReducedMotion || !isCurrentAvailable
                           ? undefined
                           : { scale: 0.98 }
                       }
@@ -741,34 +777,22 @@ function TemplateShowcase() {
                         stiffness: 400,
                         damping: 17,
                       }}
-                      initial={{
-                        opacity: 0,
-                        y: 20,
-                      }}
-                      animate={{
-                        opacity: 1,
-                        y: 0,
-                      }}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
                     >
-                      <motion.span
-                        className="
-                          absolute
-                          inset-0
-                          bg-white/20
-                        "
-                        initial={{
-                          x: "-100%",
-                        }}
-                        whileHover={{
-                          x: "100%",
-                        }}
-                        transition={{
-                          duration: 0.5,
-                        }}
-                      />
+                      {isCurrentAvailable && (
+                        <motion.span
+                          className="absolute inset-0 bg-white/20"
+                          initial={{ x: "-100%" }}
+                          whileHover={{ x: "100%" }}
+                          transition={{ duration: 0.5 }}
+                        />
+                      )}
 
                       <span className="relative z-10">
-                        Use this template
+                        {isCurrentAvailable
+                          ? "Use this template"
+                          : "Coming soon"}
                       </span>
                     </motion.button>
                   </div>
@@ -909,13 +933,9 @@ function TemplateShowcase() {
             <motion.div
               className="
                 fixed
-                left-0
-                right-0
-                bottom-0
-                top-[64px]
-                sm:top-[72px]
-                z-[40]
-                bg-[#07111f]/75
+                inset-0
+                z-[100]
+                bg-[#07111f]/80
                 backdrop-blur-sm
                 flex
                 items-center
@@ -928,17 +948,13 @@ function TemplateShowcase() {
                   ? { opacity: 1 }
                   : { opacity: 0 }
               }
-              animate={{
-                opacity: 1,
-              }}
+              animate={{ opacity: 1 }}
               exit={
                 prefersReducedMotion
                   ? { opacity: 1 }
                   : { opacity: 0 }
               }
-              transition={{
-                duration: 0.25,
-              }}
+              transition={{ duration: 0.25 }}
               onMouseDown={(event) => {
                 if (event.target === event.currentTarget) {
                   closePreview()
@@ -1008,60 +1024,34 @@ function TemplateShowcase() {
               {/* ----------------------------------------------------------------- */}
 
               <motion.div
-                className="
-                  relative
-                  w-full
-                  h-full
-                  flex
-                  items-center
-                  justify-center
-                  pointer-events-none
-                "
-                initial={
-                  prefersReducedMotion
-                    ? undefined
-                    : {
-                        opacity: 0,
-                        scale: 0.92,
-                        y: 15,
-                      }
-                }
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  y: 0,
-                }}
-                exit={
-                  prefersReducedMotion
-                    ? undefined
-                    : {
-                        opacity: 0,
-                        scale: 0.94,
-                        y: 10,
-                      }
-                }
-                transition={{
-                  type: "spring",
-                  stiffness: 260,
-                  damping: 25,
-                }}
+                className="relative w-full h-full flex flex-col items-center justify-center gap-4 pointer-events-none"
+                initial={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.92, y: 15 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.94, y: 10 }}
+                transition={{ type: "spring", stiffness: 260, damping: 25 }}
               >
-                <img
-                  src={current.image}
-                  alt={`${current.name} resume template preview`}
-                  className="
-                    block
-                    w-auto
-                    h-auto
-                    max-w-full
-                    max-h-full
-                    object-contain
-                    rounded-sm
-                    shadow-2xl
-                    select-none
-                  "
-                  draggable={false}
-                />
+                {isCurrentAvailable && CurrentComponent ? (
+                  <div
+                    className="pointer-events-auto bg-white rounded-sm shadow-2xl overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    style={{
+                      // 0.67 instead of 0.7727 leaves room for templates that run
+                      // up to ~15% taller than one Letter page (e.g. the banner template).
+                      width: "min(92vw, calc((100vh - 6rem) * 0.67))",
+                      maxHeight: "calc(100vh - 4rem)",
+                    }}
+                  >
+                    <ResumePreview>
+                      <CurrentComponent data={SAMPLE_RESUME_DATA} />
+                    </ResumePreview>
+                  </div>
+                ) : (
+                  <img
+                    src={current.image}
+                    alt={`${currentMeta?.name ?? "Resume"} template preview`}
+                    className="block w-auto h-auto max-w-full max-h-full object-contain rounded-sm shadow-2xl select-none"
+                    draggable={false}
+                  />
+                )}
               </motion.div>
             </motion.div>
           )}
@@ -1283,7 +1273,7 @@ function HeroResumeVisual() {
             <div className="relative aspect-[3/4] rounded-xl overflow-hidden bg-[#F3F6FB]">
               <img
                 src={featured.image}
-                alt={`${featured.name} resume template`}
+                alt="Resume template preview"
                 className="absolute inset-0 w-full h-full object-cover"
               />
             </div>
@@ -1302,6 +1292,13 @@ function HeroResumeVisual() {
 // ---------------------------------------------------------------------------
 export default function HeroSection() {
   const prefersReducedMotion = useReducedMotion()
+  const router = useRouter()
+
+  const scrollToTemplates = () => {
+    document.getElementById("templates")?.scrollIntoView({
+      behavior: "smooth",
+    })
+  }
 
   const headlineLines = ["Apply ka work?", "Kursoha bataa"]
 
@@ -1375,6 +1372,7 @@ export default function HeroSection() {
               className="flex flex-wrap gap-3"
             >
               <motion.button
+                onClick={() => router.push("/login")}
                 whileHover={prefersReducedMotion ? undefined : { scale: 1.02 }}
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
                 transition={{ type: "spring", stiffness: 400, damping: 17 }}
@@ -1391,6 +1389,7 @@ export default function HeroSection() {
                 <ArrowRight className="relative z-10 w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
               </motion.button>
               <motion.button
+                onClick={scrollToTemplates}
                 whileHover={prefersReducedMotion ? undefined : { scale: 1.02 }}
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
                 transition={{ type: "spring", stiffness: 400, damping: 17 }}
@@ -1408,7 +1407,7 @@ export default function HeroSection() {
           </div>
         </div>
       </section>
-       <section id="templates" className="relative bg-[#EFF2F9] py-20 sm:py-28 overflow-hidden">
+       <section id="templates" className="relative bg-[#D8DBF8] py-20 sm:py-28 overflow-hidden">
         <div className="max-w-[1180px] mx-auto px-6 sm:px-7 text-center mb-12">
           <span className="text-[#1170CD] text-xs font-semibold tracking-[0.15em] uppercase">
             Our Templates
