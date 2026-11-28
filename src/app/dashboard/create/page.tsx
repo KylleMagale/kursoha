@@ -3,7 +3,7 @@
 import { Suspense, useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
-import { AlertTriangle, LayoutTemplate } from "lucide-react"
+import { AlertTriangle, ArrowLeft, LayoutTemplate } from "lucide-react"
 import Link from "next/link"
 import { createClient } from "@/utils/supabase/client"
 import type { JobEntryForm } from "@/app/onboarding/page"
@@ -163,6 +163,14 @@ function CreateResumePage() {
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         className="max-w-2xl mx-auto"
       >
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#425066] hover:text-[#1170CD] transition-colors mb-4"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to dashboard
+        </Link>
+
         <h1 className="text-2xl font-semibold text-[#0F1E38] mb-2">Tailor a Resume</h1>
         <p className="text-xs text-[#6B7A90] mb-6 flex items-center gap-1.5">
           <LayoutTemplate className="w-3.5 h-3.5" />

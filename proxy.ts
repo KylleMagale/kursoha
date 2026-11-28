@@ -1,6 +1,8 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+// Refreshes the Supabase session cookie on every matched request so Server
+// Components calling supabase.auth.getUser() don't see an expired session.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request })
 
@@ -23,10 +25,13 @@ export async function proxy(request: NextRequest) {
     }
   )
 
+  // Do not remove: this call triggers the refresh-if-needed logic.
   await supabase.auth.getUser()
   return response
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|icon.png|logo.svg|resume-templates).*)',
+  ],
 }

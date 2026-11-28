@@ -1,7 +1,7 @@
 import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { FilePlus2, LayoutTemplate, Sparkles } from 'lucide-react'
+import { FilePlus2, LayoutTemplate, ClipboardList, Puzzle } from 'lucide-react'
 import { SignOutButton } from '@/components/dashboard/sign-out-button'
 import { FadeIn } from '@/components/dashboard/fade-in'
 
@@ -90,15 +90,43 @@ export default async function DashboardPage() {
             </div>
           </Link>
 
-          {/* Quiet nudge, not a dead end */}
-          <div className="mt-5 flex items-start gap-2 bg-[#1B2A4A]/[0.04] rounded-lg px-3.5 py-3">
-            <Sparkles className="w-4 h-4 text-[#6B7A90] shrink-0 mt-0.5" />
-            <p className="text-xs text-[#6B7A90] leading-relaxed">
-              Application history and saved resume versions are coming soon — for now, each tailor
-              result lives on the Create page until you download it.
-            </p>
+          {/* Application history */}
+          <Link
+            href="/dashboard/history"
+            className="group block bg-white rounded-2xl border-2 border-[#1B2A4A]/8 shadow-sm p-6 mt-5 hover:border-[#1170CD]/30 transition-colors"
+          >
+            <div className="flex items-start gap-4">
+              <div className="shrink-0 w-11 h-11 rounded-xl bg-[#1170CD]/10 flex items-center justify-center group-hover:bg-[#1170CD]/15 transition-colors">
+                <ClipboardList className="w-5 h-5 text-[#1170CD]" />
+              </div>
+              <div className="flex-1">
+                <h2 className="text-base font-semibold text-[#0F1E38]">Application history</h2>
+                <p className="text-sm text-[#425066] mt-0.5">
+                  See the jobs you&apos;ve applied to and the resume you used for each.
+                </p>
+              </div>
+            </div>
+          </Link>
+
+          {/* Chrome extension */}
+          <Link
+            href="/dashboard/extension"
+            className="group block bg-white rounded-2xl border-2 border-[#1B2A4A]/8 shadow-sm p-6 mt-5 hover:border-[#1170CD]/30 transition-colors"
+          >
+            <div className="flex items-start gap-4">
+              <div className="shrink-0 w-11 h-11 rounded-xl bg-[#1170CD]/10 flex items-center justify-center group-hover:bg-[#1170CD]/15 transition-colors">
+                <Puzzle className="w-5 h-5 text-[#1170CD]" />
+              </div>
+              <div className="flex-1">
+                <h2 className="text-base font-semibold text-[#0F1E38]">Chrome extension</h2>
+                <p className="text-sm text-[#425066] mt-0.5">
+                  Connect the extension so you can tailor a resume right from an Indeed job.
+                </p>
+              </div>
+            </div>
+          </Link>
+          
           </div>
-        </div>
       </FadeIn>
     </div>
   )

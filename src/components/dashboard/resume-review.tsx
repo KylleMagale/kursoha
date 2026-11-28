@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { CheckCircle2, AlertTriangle, XCircle, Download, ArrowLeft, Sparkles, Loader2, Pencil, Check } from "lucide-react"
+import { CheckCircle2, AlertTriangle, XCircle, Download, ArrowLeft, Sparkles, Loader2, Pencil, Check, Briefcase } from "lucide-react"
 import { pdf } from "@react-pdf/renderer"
 import { createClient } from "@/utils/supabase/client"
 import type { ResumeData, ExperienceEntry } from "@/components/resume/template1"
@@ -21,6 +21,13 @@ interface ResumeVersionRow {
   intro_message: string | null
 }
 
+interface ApplicationRow {
+  id: string
+  company: string
+  job_title: string
+  status: string
+}
+
 const MATCH_STYLES: Record<
   MatchLevel,
   { bg: string; accent: string; text: string; iconBg: string; Icon: typeof CheckCircle2 }
@@ -33,15 +40,25 @@ const MATCH_STYLES: Record<
 export function ResumeReview({
   profile,
   resumeVersion,
+  application: initialApplication,
+  suggested,
 }: {
   profile: ResumeData
   resumeVersion: ResumeVersionRow
+  application: ApplicationRow | null
+  suggested?: { company: string; jobTitle: string }
 }) {
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [experience, setExperience] = useState<ExperienceEntry[]>(resumeVersion.tailored_experience)
   const [introMessage, setIntroMessage] = useState(resumeVersion.intro_message ?? "")
+  const [application, setApplication] = useState<ApplicationRow | null>(initialApplication)
+  const [showApplyForm, setShowApplyForm] = useState(false)
+  const [company, setCompany] = useState(suggested?.company ?? "")
+  const [jobTitle, setJobTitle] = useState(suggested?.jobTitle ?? "")
+  const [applying, setApplying] = useState(false)
+  const [applyError, setApplyError] = useState<string | null>(null)
 
   const matchStyle = MATCH_STYLES[resumeVersion.match_level]
   const resumeData: ResumeData = { ...profile, experience }
@@ -68,6 +85,48 @@ export function ResumeReview({
       .eq("id", resumeVersion.id)
     setSaving(false)
     setEditing(false)
+  }
+
+  const handleMarkApplied = async () => {
+    if (!company.trim() || !jobTitle.trim()) {
+      setApplyError("Please enter both the company and the job title.")
+      return
+    }
+    setApplying(true)
+    setApplyError(null)
+
+    const supabase = createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      setApplyError("Your session expired. Please log in again.")
+      setApplying(false)
+      return
+    }
+
+    const { data, error } = await supabase
+      .from("applications")
+      .insert({
+        user_id: user.id,
+        resume_version_id: resumeVersion.id,
+        company: company.trim(),
+        job_title: jobTitle.trim(),
+      })
+      .select("id, company, job_title, status")
+      .single()
+     
+    if (error) console.error("Mark as applied failed:", error) 
+
+    if (error || !data) {
+      setApplyError(
+        error?.code === "23505"
+          ? "This resume is already marked as applied. Refresh the page."
+          : "Couldn't save the application. Please try again.",
+      )
+    } else {
+      setApplication(data)
+      setShowApplyForm(false)
+    }
+    setApplying(false)
   }
 
   const handleDownload = async () => {
@@ -184,6 +243,82 @@ export function ResumeReview({
             </button>
           </div>
         )}
+
+        <div className="bg-white rounded-2xl border-2 border-[#1B2A4A]/8 shadow-sm p-6 mb-5">
+          <div className="flex items-start gap-4">
+            <div className="shrink-0 w-11 h-11 rounded-xl bg-[#1170CD]/10 flex items-center justify-center">
+              <Briefcase className="w-5 h-5 text-[#1170CD]" />
+            </div>
+            <div className="flex-1">
+              <h2 className="text-base font-semibold text-[#0F1E38]">Application</h2>
+
+              {application ? (
+                <p className="text-sm text-[#425066] mt-0.5">
+                  <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                    <CheckCircle2 className="w-4 h-4" />
+                    Marked as applied
+                  </span>{" "}
+                  — {application.job_title} at {application.company}
+                </p>
+              ) : !showApplyForm ? (
+                <>
+                  <p className="text-sm text-[#425066] mt-0.5">
+                    Used this resume to apply? Record it so you can track your applications.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowApplyForm(true)}
+                    className="mt-3 bg-[#1170CD] hover:bg-[#0F5FB3] text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
+                  >
+                    Mark as Applied
+                  </button>
+                </>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  <input
+                    type="text"
+                    value={company}
+                    onChange={(e) => setCompany(e.target.value)}
+                    disabled={applying}
+                    placeholder="Company"
+                    className="w-full border-2 border-[#1B2A4A]/10 rounded-lg px-3 py-2 text-sm text-[#0F1E38] focus:outline-none focus:border-[#1170CD] disabled:opacity-60"
+                  />
+                  <input
+                    type="text"
+                    value={jobTitle}
+                    onChange={(e) => setJobTitle(e.target.value)}
+                    disabled={applying}
+                    placeholder="Job title"
+                    className="w-full border-2 border-[#1B2A4A]/10 rounded-lg px-3 py-2 text-sm text-[#0F1E38] focus:outline-none focus:border-[#1170CD] disabled:opacity-60"
+                  />
+                  {applyError && <p className="text-sm text-red-500">{applyError}</p>}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleMarkApplied}
+                      disabled={applying}
+                      className="inline-flex items-center gap-2 bg-[#1170CD] hover:bg-[#0F5FB3] text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors disabled:opacity-60"
+                    >
+                      {applying && <Loader2 className="w-4 h-4 animate-spin" />}
+                      {applying ? "Saving..." : "Save"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowApplyForm(false)
+                        setApplyError(null)
+                      }}
+                      disabled={applying}
+                      className="text-sm font-medium text-[#425066] hover:text-[#0F1E38] px-3 py-2"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
           <div>
