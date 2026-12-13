@@ -4,6 +4,9 @@ import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import { createClient } from "@/utils/supabase/client"
+import Link from "next/link"
+import Image from "next/image"
+import { ArrowLeft, ArrowRight, Check } from "lucide-react"
 
 // Place this file at: src/app/onboarding/page.tsx
 
@@ -297,40 +300,76 @@ function OnboardingPage() {
     )
   }
 
-  if (loading) {
+    if (loading) {
     return (
-      <div className="min-h-screen bg-[#EFF2F9] flex items-center justify-center">
+      <div className="min-h-screen bg-[#EFF2F9] bg-[url('/dashboard-bg.webp')] bg-cover bg-center flex items-center justify-center">
         <span className="text-[#425066] text-sm">Loading...</span>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-[#EFF2F9] flex flex-col items-center px-6 py-12">
-      <div className="w-full max-w-xl">
-        <div className="mb-10">
-          <div className="flex items-center justify-between mb-2">
-            {STEPS.map((label, i) => (
-              <span
-                key={label}
-                className={`text-xs font-semibold ${
-                  i <= step ? "text-[#1170CD]" : "text-[#1B2A4A]/30"
-                }`}
-              >
-                {label}
-              </span>
-            ))}
-          </div>
-          <div className="h-1.5 bg-[#1B2A4A]/10 rounded-full overflow-hidden">
-            <motion.div
-              className="h-full bg-[#1170CD] rounded-full"
-              animate={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
-              transition={{ duration: 0.4, ease: [0.25, 0.4, 0.25, 1] }}
-            />
-          </div>
+    <div className="min-h-screen bg-[#EFF2F9] bg-[url('/dashboard-bg.webp')] bg-cover bg-fixed bg-center flex flex-col items-center px-4 sm:px-6 py-8 sm:py-12">
+      <div className="w-full max-w-2xl">
+        <div className="mb-8 flex items-center justify-between">
+          <Link href={profileId ? "/dashboard" : "/"} aria-label="Kursoha home">
+            <Image src="/logo.svg" alt="Kursoha" width={140} height={36} className="h-15 w-auto" priority />
+          </Link>
+          {profileId && (
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#425066] transition-colors hover:text-[#1170CD]"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to dashboard
+            </Link>
+          )}
         </div>
 
-        <div className="bg-white rounded-2xl border-2 border-[#1B2A4A]/8 shadow-sm p-7 sm:p-9">
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1E38] sm:text-3xl">
+            {profileId ? "Edit your profile" : "Set up your profile"}
+          </h1>
+          <p className="mt-1 text-sm text-[#425066]">
+            Three short steps. Kursoha only uses what you write here, nothing made up.
+          </p>
+        </div>
+
+        <ol className="mb-6 flex items-center">
+          {STEPS.map((label, i) => (
+            <li key={label} className={`flex items-center ${i < STEPS.length - 1 ? "flex-1" : ""}`}>
+              <span className="flex items-center gap-2">
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors ${
+                    i < step
+                      ? "bg-[#1170CD] text-white"
+                      : i === step
+                        ? "bg-[#1170CD] text-white ring-4 ring-[#1170CD]/20"
+                        : "border border-[#1B2A4A]/15 bg-white text-[#6B7A90]"
+                  }`}
+                >
+                  {i < step ? <Check className="h-4 w-4" /> : i + 1}
+                </span>
+                <span
+                  className={`hidden text-sm font-semibold sm:inline ${
+                    i <= step ? "text-[#0F1E38]" : "text-[#6B7A90]"
+                  }`}
+                >
+                  {label}
+                </span>
+              </span>
+              {i < STEPS.length - 1 && (
+                <span
+                  className={`mx-3 h-0.5 flex-1 rounded-full ${
+                    i < step ? "bg-[#1170CD]" : "bg-[#1B2A4A]/12"
+                  }`}
+                />
+              )}
+            </li>
+          ))}
+        </ol>
+
+        <div className="rounded-3xl border border-white/70 bg-white/90 p-6 shadow-xl shadow-[#1170CD]/5 backdrop-blur sm:p-9">
           <AnimatePresence mode="wait">
             <motion.div
               key={step}
@@ -408,7 +447,7 @@ function OnboardingPage() {
                     />
                   </Field>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Field label="Expected Salary" required error={errors.expected_salary}>
                       <input
                         type="text"
@@ -452,7 +491,7 @@ function OnboardingPage() {
                     </label>
                     <div className="space-y-4">
                       {form.work_experience.map((job, i) => (
-                        <div key={i} className="border-2 border-[#1B2A4A]/10 rounded-lg p-4 relative">
+                        <div key={i} className="border border-[#1B2A4A]/10 rounded-xl bg-[#1B2A4A]/[0.025] p-4 relative">
                           {form.work_experience.length > 1 && (
                             <button
                               type="button"
@@ -699,13 +738,14 @@ function OnboardingPage() {
 
           {submitError && <p className="text-sm text-red-500 mt-4">{submitError}</p>}
 
-          <div className="flex justify-between mt-8">
+          <div className="mt-8 flex items-center justify-between">
             <button
               type="button"
               onClick={goBack}
               disabled={step === 0}
-              className="px-5 py-2.5 rounded-lg font-semibold text-sm text-[#425066] disabled:opacity-0"
+              className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#425066] transition-colors hover:bg-[#1B2A4A]/5 disabled:pointer-events-none disabled:opacity-0"
             >
+              <ArrowLeft className="h-4 w-4" />
               Back
             </button>
 
@@ -713,18 +753,19 @@ function OnboardingPage() {
               <button
                 type="button"
                 onClick={goNext}
-                className="bg-[#1170CD] hover:bg-[#0F5FB3] text-white font-semibold px-6 py-2.5 rounded-lg transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1170CD] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0F5FB3]"
               >
                 Continue
+                <ArrowRight className="h-4 w-4" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleSubmit}
                 disabled={saving}
-                className="bg-[#1170CD] hover:bg-[#0F5FB3] text-white font-semibold px-6 py-2.5 rounded-lg transition-colors disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1170CD] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0F5FB3] disabled:opacity-60"
               >
-                {saving ? "Saving..." : "Finish Setup"}
+                {saving ? "Saving..." : profileId ? "Save changes" : "Finish setup"}
               </button>
             )}
           </div>
@@ -734,16 +775,18 @@ function OnboardingPage() {
       <style jsx global>{`
         .input {
           width: 100%;
-          border: 2px solid rgba(27, 42, 74, 0.1);
-          border-radius: 0.5rem;
-          padding: 0.625rem 0.875rem;
+          border: 1px solid rgba(27, 42, 74, 0.15);
+          border-radius: 0.75rem;
+          padding: 0.7rem 0.9rem;
           font-size: 0.9rem;
           color: #0f1e38;
-          background: white;
+          background: rgba(255, 255, 255, 0.9);
+          transition: border-color 0.15s, box-shadow 0.15s;
         }
         .input:focus {
           outline: none;
           border-color: #1170cd;
+          box-shadow: 0 0 0 3px rgba(17, 112, 205, 0.15);
         }
         .input-error {
           border-color: #ef4444;

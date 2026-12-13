@@ -2,27 +2,11 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { FileText, Loader2, Check, StickyNote } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { Check, FileText, Pencil, Trash2, X } from "lucide-react"
 import { createClient } from "@/utils/supabase/client"
 
-const STATUSES = ["applied", "interview", "offer", "rejected", "withdrawn"] as const
-type Status = (typeof STATUSES)[number]
-
-const STATUS_STYLES: Record<Status, string> = {
-  applied: "bg-[#1170CD]/10 text-[#1170CD]",
-  interview: "bg-amber-100 text-amber-800",
-  offer: "bg-emerald-100 text-emerald-800",
-  rejected: "bg-red-100 text-red-800",
-  withdrawn: "bg-gray-200 text-gray-700",
-}
-
-const MATCH_STYLES: Record<string, string> = {
-  "Strong Match": "text-emerald-700",
-  "Partial Match": "text-amber-700",
-  "Limited Match": "text-red-700",
-}
-
-export interface ApplicationCardData {
+export type ApplicationCardData = {
   id: string
   company: string
   job_title: string
@@ -33,169 +17,213 @@ export interface ApplicationCardData {
   match_level: string | null
 }
 
+const STATUSES = ["applied", "interview", "offer", "rejected", "withdrawn"] as const
+
+const STATUS_STYLE: Record<string, string> = {
+  applied: "bg-[#1170CD]/10 text-[#1170CD]",
+  interview: "bg-amber-100 text-amber-800",
+  offer: "bg-emerald-100 text-emerald-800",
+  rejected: "bg-red-100 text-red-800",
+  withdrawn: "bg-gray-200 text-gray-700",
+}
+
+const MATCH_PILL: Record<string, string> = {
+  "Strong Match": "bg-emerald-100 text-emerald-800",
+  "Partial Match": "bg-amber-100 text-amber-800",
+  "Limited Match": "bg-red-100 text-red-800",
+}
+
 export function ApplicationCard({ app }: { app: ApplicationCardData }) {
-  const initialStatus: Status = (STATUSES as readonly string[]).includes(app.status)
-    ? (app.status as Status)
-    : "applied"
+  const router = useRouter()
+  const supabase = createClient()
 
-  const [status, setStatus] = useState<Status>(initialStatus)
-  const [statusSaving, setStatusSaving] = useState(false)
-
+  const [status, setStatus] = useState(app.status)
   const [notes, setNotes] = useState(app.notes ?? "")
   const [draft, setDraft] = useState(app.notes ?? "")
-  const [editingNotes, setEditingNotes] = useState(false)
-  const [notesSaving, setNotesSaving] = useState(false)
-
+  const [editing, setEditing] = useState(false)
+  const [savingNotes, setSavingNotes] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [removed, setRemoved] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const handleStatusChange = async (next: Status) => {
+  async function changeStatus(next: string) {
     const previous = status
     setStatus(next)
-    setStatusSaving(true)
     setError(null)
-
-    const supabase = createClient()
-    const { error: updateError } = await supabase
-      .from("applications")
-      .update({ status: next })
-      .eq("id", app.id)
-
-    if (updateError) {
-      console.error("Status update failed:", updateError)
+    const { error: err } = await supabase.from("applications").update({ status: next }).eq("id", app.id)
+    if (err) {
+      console.error("Status update failed", err)
       setStatus(previous)
       setError("Couldn't update the status. Please try again.")
     }
-    setStatusSaving(false)
   }
 
-  const handleSaveNotes = async () => {
-    setNotesSaving(true)
+  async function saveNotes() {
+    setSavingNotes(true)
     setError(null)
-
-    const supabase = createClient()
-    const cleaned = draft.trim()
-    const { error: updateError } = await supabase
+    const value = draft.trim()
+    const { error: err } = await supabase
       .from("applications")
-      .update({ notes: cleaned || null })
+      .update({ notes: value === "" ? null : value })
       .eq("id", app.id)
-
-    if (updateError) {
-      console.error("Notes update failed:", updateError)
+    setSavingNotes(false)
+    if (err) {
+      console.error("Notes update failed", err)
       setError("Couldn't save your notes. Please try again.")
-    } else {
-      setNotes(cleaned)
-      setDraft(cleaned)
-      setEditingNotes(false)
+      return
     }
-    setNotesSaving(false)
+    setNotes(value)
+    setEditing(false)
   }
+
+  async function deleteApplication() {
+    setDeleting(true)
+    setError(null)
+    const { error: err } = await supabase.from("applications").delete().eq("id", app.id)
+    if (err) {
+      console.error("Delete application failed", err)
+      setDeleting(false)
+      setConfirmingDelete(false)
+      setError("Couldn't delete this application. Please try again.")
+      return
+    }
+    setRemoved(true)
+    router.refresh()
+  }
+
+  if (removed) return null
 
   return (
-    <li className="bg-white rounded-2xl border-2 border-[#1B2A4A]/8 shadow-sm p-5">
+    <li className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-sm backdrop-blur">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold text-[#0F1E38] truncate">{app.job_title}</h2>
-          <p className="text-sm text-[#425066] truncate">{app.company}</p>
+          <p className="truncate text-base font-semibold text-[#0F1E38]">{app.job_title}</p>
+          <p className="truncate text-sm text-[#425066]">{app.company}</p>
+          <p className="mt-0.5 text-xs text-[#6B7A90]">Applied {app.appliedLabel}</p>
         </div>
-
-        <div className="shrink-0 flex items-center gap-1.5">
-          {statusSaving && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#6B7A90]" />}
-          <select
-            value={status}
-            onChange={(e) => handleStatusChange(e.target.value as Status)}
-            disabled={statusSaving}
-            aria-label="Application status"
-            className={`text-xs font-semibold capitalize px-2.5 py-1 rounded-full border-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1170CD]/40 disabled:opacity-60 ${STATUS_STYLES[status]}`}
-          >
-            {STATUSES.map((s) => (
-              <option key={s} value={s} className="capitalize text-[#0F1E38] bg-white">
-                {s.charAt(0).toUpperCase() + s.slice(1)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <select
+          value={status}
+          onChange={(e) => changeStatus(e.target.value)}
+          aria-label="Application status"
+          className={`shrink-0 cursor-pointer rounded-full border-0 px-3 py-1 text-xs font-semibold capitalize outline-none focus:ring-2 focus:ring-[#1170CD]/40 ${
+            STATUS_STYLE[status] ?? STATUS_STYLE.applied
+          }`}
+        >
+          {STATUSES.map((s) => (
+            <option key={s} value={s} className="bg-white text-[#0F1E38]">
+              {s.charAt(0).toUpperCase() + s.slice(1)}
+            </option>
+          ))}
+        </select>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-[#6B7A90]">
-          Applied {app.appliedLabel}
-          {app.match_level && (
-            <>
-              {" · "}
-              <span className={`font-medium ${MATCH_STYLES[app.match_level] ?? ""}`}>
-                {app.match_level}
-              </span>
-            </>
-          )}
-        </p>
-        {app.resume_version_id ? (
-          <Link
-            href={`/dashboard/review/${app.resume_version_id}`}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1170CD] hover:underline"
-          >
-            <FileText className="w-3.5 h-3.5" />
-            View resume
-          </Link>
-        ) : (
-          <span className="text-xs text-[#6B7A90]">Resume deleted</span>
-        )}
-      </div>
-
-      <div className="mt-3 pt-3 border-t border-[#1B2A4A]/8">
-        {editingNotes ? (
-          <div className="space-y-2">
+      <div className="mt-3">
+        {editing ? (
+          <div>
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              disabled={notesSaving}
               rows={3}
-              placeholder="Recruiter name, interview date, follow-up reminders..."
-              className="w-full border-2 border-[#1B2A4A]/10 rounded-lg p-2.5 text-sm text-[#0F1E38] focus:outline-none focus:border-[#1170CD] disabled:opacity-60"
+              maxLength={1000}
+              placeholder="Interview date, recruiter name, follow-ups…"
+              className="w-full rounded-lg border border-[#1B2A4A]/15 bg-white p-2.5 text-sm text-[#0F1E38] outline-none focus:border-[#1170CD] focus:ring-2 focus:ring-[#1170CD]/20"
             />
-            <div className="flex items-center gap-2">
+            <div className="mt-2 flex gap-2">
               <button
                 type="button"
-                onClick={handleSaveNotes}
-                disabled={notesSaving}
-                className="inline-flex items-center gap-1.5 bg-[#1170CD] hover:bg-[#0F5FB3] text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-60"
+                onClick={saveNotes}
+                disabled={savingNotes}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#1170CD] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0F5FB3] disabled:opacity-60"
               >
-                {notesSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                {notesSaving ? "Saving..." : "Save notes"}
+                <Check className="h-3.5 w-3.5" />
+                {savingNotes ? "Saving…" : "Save"}
               </button>
               <button
                 type="button"
                 onClick={() => {
                   setDraft(notes)
-                  setEditingNotes(false)
-                  setError(null)
+                  setEditing(false)
                 }}
-                disabled={notesSaving}
-                className="text-xs font-medium text-[#425066] hover:text-[#0F1E38] px-2 py-1.5"
+                className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium text-[#425066] hover:bg-[#1B2A4A]/5"
               >
+                <X className="h-3.5 w-3.5" />
                 Cancel
               </button>
             </div>
           </div>
         ) : (
-          <div className="flex items-start justify-between gap-3">
-            {notes ? (
-              <p className="text-sm text-[#425066] whitespace-pre-wrap leading-relaxed">{notes}</p>
-            ) : (
-              <p className="text-xs text-[#6B7A90]">No notes yet.</p>
-            )}
-            <button
-              type="button"
-              onClick={() => setEditingNotes(true)}
-              className="shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-[#1170CD] hover:underline"
-            >
-              <StickyNote className="w-3.5 h-3.5" />
-              {notes ? "Edit" : "Add note"}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setDraft(notes)
+              setEditing(true)
+            }}
+            className="group flex w-full items-start gap-2 rounded-lg bg-[#1B2A4A]/[0.03] p-2.5 text-left text-sm transition-colors hover:bg-[#1B2A4A]/[0.06]"
+          >
+            <Pencil className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6B7A90]" />
+            <span className={notes ? "whitespace-pre-wrap text-[#0F1E38]" : "text-[#6B7A90]"}>
+              {notes || "Add a note"}
+            </span>
+          </button>
         )}
       </div>
 
-      {error && <p className="text-xs text-red-500 mt-2">{error}</p>}
+      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1B2A4A]/8 pt-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {app.resume_version_id && (
+            <Link
+              href={`/dashboard/review/${app.resume_version_id}`}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1170CD] hover:underline"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              View resume
+            </Link>
+          )}
+          {app.match_level && (
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                MATCH_PILL[app.match_level] ?? "bg-gray-100 text-gray-700"
+              }`}
+            >
+              {app.match_level}
+            </span>
+          )}
+        </div>
+
+        {confirmingDelete ? (
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-[#425066]">Delete this application?</span>
+            <button
+              type="button"
+              onClick={deleteApplication}
+              disabled={deleting}
+              className="rounded-lg bg-red-600 px-2.5 py-1 font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-60"
+            >
+              {deleting ? "Deleting…" : "Yes, delete"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmingDelete(false)}
+              disabled={deleting}
+              className="rounded-lg px-2.5 py-1 font-medium text-[#425066] hover:bg-[#1B2A4A]/5"
+            >
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmingDelete(true)}
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[#6B7A90] transition-colors hover:bg-red-50 hover:text-red-600"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Delete
+          </button>
+        )}
+      </div>
     </li>
   )
 }

@@ -3,7 +3,8 @@
 import { Suspense, useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
-import { AlertTriangle, ArrowLeft, LayoutTemplate } from "lucide-react"
+import { AlertTriangle, LayoutTemplate } from "lucide-react"
+import { PageHeader } from "@/components/dashboard/page-header"
 import Link from "next/link"
 import { createClient } from "@/utils/supabase/client"
 import type { JobEntryForm } from "@/app/onboarding/page"
@@ -161,24 +162,20 @@ function CreateResumePage() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="max-w-2xl mx-auto"
+        className="max-w-3xl mx-auto"
       >
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#425066] hover:text-[#1170CD] transition-colors mb-4"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to dashboard
-        </Link>
+        <PageHeader
+          title="Tailor a resume"
+          description="Paste a job description to get an honest fit assessment and tailored bullet points."
+        />
 
-        <h1 className="text-2xl font-semibold text-[#0F1E38] mb-2">Tailor a Resume</h1>
-        <p className="text-xs text-[#6B7A90] mb-6 flex items-center gap-1.5">
-          <LayoutTemplate className="w-3.5 h-3.5" />
-          Template: <span className="font-medium text-[#425066]">{templateMeta.name}</span>
-          <Link href="/dashboard/templates" className="text-[#1170CD] hover:underline ml-1">
+        <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#1B2A4A]/8 bg-white/90 px-3.5 py-1.5 text-xs text-[#425066] shadow-sm">
+          <LayoutTemplate className="h-3.5 w-3.5 text-[#1170CD]" />
+          Template: <span className="font-semibold text-[#0F1E38]">{templateMeta.name}</span>
+          <Link href="/dashboard/templates" className="font-medium text-[#1170CD] hover:underline">
             Change
           </Link>
-        </p>
+        </div>
 
         {profile && profile.jobs.length === 0 && (
           <div className="mb-4 flex items-start gap-2 bg-amber-50 rounded-lg px-3.5 py-3">

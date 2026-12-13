@@ -1,14 +1,19 @@
 import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
-import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
 import { FadeIn } from '@/components/dashboard/fade-in'
+import { PageHeader } from '@/components/dashboard/page-header'
 import { ExtensionKeys, type KeyRow } from '@/components/dashboard/extension-keys'
 
 function formatDate(value: string | null) {
   if (!value) return 'Never'
   return new Date(value).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })
 }
+
+const STEPS = [
+  'Create a key below and copy it.',
+  'Click the Kursoha icon in Chrome and paste the key once.',
+  'Open a job on Indeed PH and click "Tailor this job".',
+]
 
 export default async function ExtensionPage() {
   const supabase = await createClient()
@@ -31,26 +36,29 @@ export default async function ExtensionPage() {
   }))
 
   return (
-    <div className="min-h-screen bg-[#EFF2F9] px-4 sm:px-6 py-8 sm:py-12">
-      <FadeIn>
-        <div className="max-w-2xl mx-auto">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#425066] hover:text-[#1170CD] transition-colors mb-4"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to dashboard
-          </Link>
+    <FadeIn>
+      <div className="mx-auto w-full max-w-3xl px-4 pb-12 sm:px-8">
+        <PageHeader
+          title="Connect the extension"
+          description="A key lets the extension tailor resumes for you without sharing your login."
+        />
 
-          <h1 className="text-2xl font-semibold text-[#0F1E38] mb-1">Connect the extension</h1>
-          <p className="text-sm text-[#425066] mb-6">
-            Create a key, then paste it into the Kursoha Chrome extension once. It lets the
-            extension tailor resumes for you without sharing your login.
-          </p>
+        <ol className="mb-6 grid gap-3 sm:grid-cols-3">
+          {STEPS.map((step, i) => (
+            <li
+              key={step}
+              className="rounded-2xl border border-white/70 bg-white/85 p-4 text-sm text-[#425066] shadow-sm backdrop-blur"
+            >
+              <span className="mb-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#1170CD] text-xs font-bold text-white">
+                {i + 1}
+              </span>
+              {step}
+            </li>
+          ))}
+        </ol>
 
-          <ExtensionKeys initialKeys={keys} />
-        </div>
-      </FadeIn>
-    </div>
+        <ExtensionKeys initialKeys={keys} />
+      </div>
+    </FadeIn>
   )
 }

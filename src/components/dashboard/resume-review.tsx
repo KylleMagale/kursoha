@@ -154,7 +154,7 @@ export function ResumeReview({
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       className="min-h-screen bg-[#EFF2F9] px-4 sm:px-6 py-8 sm:py-12"
     >
-      <div className="max-w-2xl mx-auto">
+      <div className="max-w-6xl mx-auto">
         <Link
           href="/dashboard/create"
           className="inline-flex items-center gap-1.5 text-sm text-[#425066] hover:text-[#0F1E38] mb-4"
@@ -162,6 +162,9 @@ export function ResumeReview({
           <ArrowLeft className="w-4 h-4" />
           Tailor another
         </Link>
+
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start">
+          <div>
 
         <div className={`relative overflow-hidden rounded-2xl ${matchStyle.bg} pl-5 pr-5 py-5 mb-4`}>
           <span className={`absolute left-0 top-0 bottom-0 w-1.5 ${matchStyle.accent}`} />
@@ -320,6 +323,9 @@ export function ResumeReview({
           </div>
         </div>
 
+        </div>
+
+        <div className="lg:sticky lg:top-20">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
           <div>
             <h2 className="text-lg font-semibold text-[#0F1E38]">Review your resume</h2>
@@ -341,7 +347,9 @@ export function ResumeReview({
             <Component data={resumeData} />
           </ResumePreview>
         </div>
+        </div>
       </div>
+    </div>
     </motion.div>
   )
 }

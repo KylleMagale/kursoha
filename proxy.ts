@@ -32,6 +32,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|icon.png|logo.svg|resume-templates).*)',
+    '/((?!_next/static|_next/image|favicon.ico|icon.png|logo.svg|chrome.svg|kursoha-extension.zip|resume-templates).*)',
   ],
 }

@@ -1,13 +1,16 @@
 "use client"
 
+import { SiteFooter } from "@/components/landing/site-footer"
 import Link from "next/link"
 import { useState, useEffect, useCallback } from "react"
 import type React from "react"
+import { ExtensionPopupMockup } from "@/components/landing/extension-popup-mockup"
+import { ExtensionInstallGuide } from "@/components/landing/extension-install-guide"
 import {
   motion,
   AnimatePresence,
-  useSpring,
   useReducedMotion,
+  useSpring,
   useScroll, 
   useMotionValueEvent
 } from "framer-motion"
@@ -25,8 +28,11 @@ import {
   MousePointerClick,
   FileEdit,
   ClipboardCheck,
+  Check,
+  LayoutGrid,
+  Rocket,
+  Zap,
 } from "lucide-react"
-import GradientWaves from "@/components/ui/gradient-waves"
 import { useRouter } from "next/navigation"
 import { findTemplate } from "@/lib/resume-templates"
 import { SAMPLE_RESUME_DATA } from "@/lib/sample-resume-data"
@@ -42,14 +48,6 @@ const NAV_LINKS = [
   { label: "How it works", href: "#how-it-works" },
   { label: "Extension", href: "#extension" },
 ]
-
-// Dedicated image for the hero's single visual — separate from TEMPLATES
-// since the showcase carousel below needs the full name/tagline/tags/description
-// on every item, but the hero visual only ever needs an image.
-const HERO_TEMPLATE = {
-  id: 9,
-  image: "/resume-templates/ats.jpg",
-}
 
 const TEMPLATES = [
   {
@@ -201,60 +199,38 @@ function HeroNav() {
       }`}
     >
       <div className="max-w-[1180px] mx-auto px-6 sm:px-7 py-4 flex items-center justify-between">
-        <motion.div
-          whileHover={{ scale: 1.05 }}
-          transition={{ type: "spring", stiffness: 400, damping: 17 }}
+        
+        <Link
+          href="/"
+          aria-label="Kursoha home"
+          className="inline-flex items-center"
+          onClick={() => {
+            window.scrollTo({ top: 0, behavior: "smooth" })
+            setMobileOpen(false)
+          }}
         >
-          <Link
-            href="/"
-            aria-label="Kursoha home"
-            className="inline-flex items-center"
-            onClick={() => {
-              window.scrollTo({ top: 0, behavior: "smooth" })
-              setMobileOpen(false)
-            }}
-            >
-              <img src="/logo.svg" alt="Kursoha" className="h-15 w-auto" />
-          </Link>
-        </motion.div>
+          <img src="/logo.svg" alt="Kursoha" className="h-15 w-auto" />
+        </Link>
 
-        <div className="hidden md:flex items-center gap-8">
-          {NAV_LINKS.map((item, i) => (
-            <motion.button
+        <div className="hidden md:flex items-center gap-9">
+          {NAV_LINKS.map((item) => (
+            <button
               key={item.label}
               onClick={() => scrollToSection(item.href)}
-              className="relative text-sm font-medium text-[#425066] hover:text-[#0F1E38] transition-colors"
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1, duration: 0.4, ease: [0.25, 0.4, 0.25, 1] }}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              className="relative text-sm font-medium text-[#425066] hover:text-[#0F1E38] transition-colors after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:w-full after:origin-left after:scale-x-0 after:bg-[#1170CD] after:transition-transform after:duration-300 hover:after:scale-x-100"
             >
               {item.label}
-              <motion.span
-                className="absolute -bottom-1 left-0 w-full h-0.5 bg-[#1170CD] origin-left"
-                initial={{ scaleX: 0 }}
-                whileHover={{ scaleX: 1 }}
-                transition={{ duration: 0.3, ease: [0.25, 0.4, 0.25, 1] }}
-              />
-            </motion.button>
+            </button>
           ))}
         </div>
 
-        <motion.button
+        <button
           onClick={() => router.push("/login")}
-          className="hidden md:block bg-[#1170CD] text-white px-5 py-2.5 rounded-lg font-semibold text-sm relative overflow-hidden"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          transition={{ type: "spring", stiffness: 400, damping: 17 }}
+          className="hidden md:inline-flex items-center gap-1.5 bg-[#1170CD] hover:bg-[#0F5FB3] text-white pl-5 pr-4 py-2.5 rounded-full font-semibold text-sm shadow-sm shadow-[#1170CD]/25 transition-colors"
         >
-          <motion.div
-            className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full"
-            animate={{ x: ["-100%", "200%"] }}
-            transition={{ duration: 2, repeat: Number.POSITIVE_INFINITY, repeatDelay: 3 }}
-          />
-          <span className="relative z-10">Get started</span>
-        </motion.button>
+          Get started
+          <ArrowRight className="w-4 h-4" />
+        </button>
 
         <motion.button
           className="md:hidden p-2 text-[#0F1E38]"
@@ -1073,28 +1049,21 @@ const steps = [
   { icon: UserCircle2, title: "Set up your profile", description: "Add your skills, work history, and target market once." },
   { icon: ScanSearch, title: "Extension scrapes the post", description: "It reads the job title, company, and description from the page." },
   { icon: Sparkles, title: "AI tailors your resume", description: "Bullet points and a cover message generated for that exact posting." },
-  { icon: SendHorizontal, title: "Apply, then track", description: "Auto-filled, submitted, and logged so you see what's working." },
+  { icon: SendHorizontal, title: "Apply, then log it", description: "Apply on Indeed, then log it with one click so you can see what's working." },
 ]
 
 const extensionFeatures = [
-  { icon: MousePointerClick, title: "One-click scrape", description: "Click the extension on any supported job board to pull the posting instantly." },
-  { icon: FileEdit, title: "Tailored on the spot", description: "Bullet points rewrite themselves around that specific job, right in the popup." },
-  { icon: ClipboardCheck, title: "Auto-fill & log", description: "Fields fill in automatically, and the application is saved to your dashboard." },
+  { icon: MousePointerClick, title: "One-click scrape", description: "Click the extension on an Indeed PH job to pull the posting instantly. More job boards soon." },
+  { icon: FileEdit, title: "Tailored on the spot", description: "Your resume is tailored around that specific job, then opens ready to review and download." },
+  { icon: ClipboardCheck, title: "Log your application", description: "After you apply, log it with one click and see it in your dashboard history." },
 ]
 
 function SectionEyebrow({ label }: { label: string }) {
   return (
-    <div className="flex flex-col items-center mb-4">
-      <span className="text-[#1170CD] text-sm font-semibold tracking-[0.15em] uppercase">
-        {label}
-      </span>
-      <motion.span
-        className="h-0.5 bg-[#1170CD] mt-2 origin-center"
-        initial={{ scaleX: 0, width: 40 }}
-        whileInView={{ scaleX: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.5, delay: 0.2 }}
-      />
+    <div className="mb-3 flex items-center justify-center gap-3 text-[#1170CD]">
+      <span className="h-px w-10 bg-[#1170CD]/40" />
+      <span className="text-xs font-semibold uppercase tracking-[0.15em]">{label}</span>
+      <span className="h-px w-10 bg-[#1170CD]/40" />
     </div>
   )
 }
@@ -1104,16 +1073,16 @@ function HowItWorksSection() {
 
   return (
     <>
-      <section id="how-it-works" className="relative bg-[#EFF2F9] py-20 sm:py-28">
-        <div className="max-w-[1180px] mx-auto px-6 sm:px-7">
-          <div className="text-center mb-14">
+      <section id="how-it-works" className="relative bg-white py-20 sm:py-28">
+        <div className="mx-auto max-w-[1180px] px-6 sm:px-7">
+          <div className="mb-14 text-center">
             <SectionEyebrow label="How It Works" />
-            <h2 className="text-3xl sm:text-4xl font-bold text-[#0F1E38] mt-2">
+            <h2 className="text-3xl font-bold tracking-tight text-[#0F1E38] sm:text-4xl">
               From job post to submitted application
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map((step, i) => (
               <motion.div
                 key={step.title}
@@ -1121,42 +1090,44 @@ function HowItWorksSection() {
                 whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: i * 0.1 }}
-                className="group relative bg-white rounded-2xl p-6 border-2 border-transparent hover:border-[#1170CD]/25 shadow-sm hover:shadow-lg transition-all duration-300"
+                className="relative rounded-2xl border border-[#1B2A4A]/8 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
               >
-                <span className="absolute top-4 right-5 text-xs font-semibold text-[#1B2A4A]/20">
+                <span className="absolute right-5 top-4 text-xs font-semibold text-[#1B2A4A]/25">
                   0{i + 1}
                 </span>
-                <motion.div
-                  className="w-12 h-12 rounded-xl bg-[#1170CD] flex items-center justify-center mb-4"
-                  whileHover={prefersReducedMotion ? undefined : { scale: 1.1 }}
-                  animate={
-                    prefersReducedMotion
-                      ? undefined
-                      : { boxShadow: ["0 0 0 0px rgba(17,112,205,0.15)", "0 0 0 8px rgba(17,112,205,0)"] }
-                  }
-                  transition={
-                    prefersReducedMotion
-                      ? undefined
-                      : { boxShadow: { duration: 1.8, repeat: Infinity, ease: "easeOut" } }
-                  }
-                >
-                  <step.icon className="w-6 h-6 text-white" />
-                </motion.div>
-                <h3 className="text-base font-semibold text-[#0F1E38] mb-1.5">{step.title}</h3>
-                <p className="text-sm text-[#425066] leading-relaxed">{step.description}</p>
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#1170CD]/10">
+                  <step.icon className="h-6 w-6 text-[#1170CD]" />
+                </div>
+                <h3 className="mb-1.5 text-base font-semibold text-[#0F1E38]">{step.title}</h3>
+                <p className="text-sm leading-relaxed text-[#425066]">{step.description}</p>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="extension" className="relative bg-white py-20 sm:py-28">
-        <div className="max-w-[1180px] mx-auto px-6 sm:px-7 grid lg:grid-cols-2 gap-12 items-center">
+      <section id="extension" className="relative overflow-hidden bg-[#F5F8FD] py-20 sm:py-28">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(45% 45% at 95% 50%, rgba(17,112,205,0.14), transparent 70%)," +
+              "radial-gradient(35% 35% at 0% 100%, rgba(99,102,241,0.10), transparent 70%)",
+          }}
+        />
+        <div className="relative mx-auto grid max-w-[1180px] items-center gap-12 px-6 sm:px-7 lg:grid-cols-2">
           <div>
-            <SectionEyebrow label="Chrome Extension" />
-            <h2 className="text-3xl sm:text-4xl font-bold text-[#0F1E38] mt-2 mb-5">
+            <div className="mb-3 flex items-center gap-2.5 text-[#1170CD]">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-sm">
+                 <img src="/chrome.svg" alt="" className="h-5 w-5" />
+              </span>
+              <span className="text-xs font-semibold uppercase tracking-[0.15em]">Chrome Extension</span>
+            </div>
+            <h2 className="mb-6 text-3xl font-bold tracking-tight text-[#0F1E38] sm:text-4xl">
               Your resume, tailored right where you&apos;re applying
             </h2>
+
             <div className="space-y-5">
               {extensionFeatures.map((feature, i) => (
                 <motion.div
@@ -1167,119 +1138,75 @@ function HowItWorksSection() {
                   transition={{ duration: 0.5, delay: i * 0.12 }}
                   className="flex gap-4"
                 >
-                  <motion.div
-                    className="shrink-0 w-11 h-11 rounded-xl bg-[#1170CD] flex items-center justify-center"
-                    whileHover={prefersReducedMotion ? undefined : { scale: 1.15 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 17 }}
-                  >
-                    <feature.icon className="w-5 h-5 text-white" />
-                  </motion.div>
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1170CD]/10">
+                    <feature.icon className="h-5 w-5 text-[#1170CD]" />
+                  </div>
                   <div>
-                    <h3 className="text-base font-semibold text-[#0F1E38] mb-1">{feature.title}</h3>
-                    <p className="text-sm text-[#425066] leading-relaxed">{feature.description}</p>
+                    <h3 className="mb-1 text-base font-semibold text-[#0F1E38]">{feature.title}</h3>
+                    <p className="text-sm leading-relaxed text-[#425066]">{feature.description}</p>
                   </div>
                 </motion.div>
               ))}
             </div>
-          </div>
 
-          {/* Simple abstract browser mockup — not a real screenshot, since the
-              extension's actual popup UI isn't built yet. */}
-          <motion.div
-            initial={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.9 }}
-            whileInView={prefersReducedMotion ? undefined : { opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ type: "spring", stiffness: 100, damping: 20 }}
-            className="relative"
-          >
-            <div className="rounded-2xl border-2 border-[#1B2A4A]/10 shadow-xl overflow-hidden bg-[#F7F8FB]">
-              <div className="flex items-center gap-1.5 px-4 py-3 bg-white border-b border-[#1B2A4A]/8">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#1B2A4A]/15" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[#1B2A4A]/15" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[#1B2A4A]/15" />
-              </div>
-              <div className="p-6 space-y-3">
-                <div className="h-3 w-2/3 rounded bg-[#1B2A4A]/10" />
-                <div className="h-3 w-1/2 rounded bg-[#1B2A4A]/10" />
-                <motion.div
-                  className="mt-4 h-10 rounded-lg bg-[#1170CD] flex items-center justify-center text-white text-sm font-semibold"
-                  whileHover={prefersReducedMotion ? undefined : { scale: 1.02 }}
-                >
-                  Scrape &amp; Tailor
-                </motion.div>
-              </div>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <a
+                href="/kursoha-extension.zip"
+                download
+                className="inline-flex items-center gap-2 rounded-xl bg-[#1170CD] px-6 py-3 text-sm font-semibold text-white shadow-md shadow-[#1170CD]/25 transition hover:bg-[#0F5FB3] active:scale-[0.98]"
+              >
+                Download extension
+                <ArrowRight className="h-4 w-4" />
+              </a>
+              <Link
+                href="/dashboard/extension"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#1B2A4A]/10 bg-white px-6 py-3 text-sm font-semibold text-[#0F1E38] shadow-sm transition hover:bg-[#F3F6FB] active:scale-[0.98]"
+              >
+                Connect the extension
+              </Link>
             </div>
-          </motion.div>
+            <p className="mt-3 text-sm text-[#6B7A90]">
+              Works on Indeed PH today. More job boards soon.
+            </p>
+          </div>
+            <ExtensionPopupMockup />
         </div>
+        <ExtensionInstallGuide />
       </section>
     </>
   )
 }
 
-// ---------------------------------------------------------------------------
-// Hero visual — a single resume template shown beside the headline, styled
-// like the reference's product-can treatment: glow behind, continuous gentle
-// float, and pointer-tracked 3D tilt. No carousel controls here — that lives
-// in the dedicated Templates section below.
-// ---------------------------------------------------------------------------
 function HeroResumeVisual() {
-  const prefersReducedMotion = useReducedMotion()
-  const featured = HERO_TEMPLATE
-
-  const rotateX = useSpring(0, { stiffness: 150, damping: 20 })
-  const rotateY = useSpring(0, { stiffness: 150, damping: 20 })
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (prefersReducedMotion) return
-    const rect = e.currentTarget.getBoundingClientRect()
-    const centerX = rect.left + rect.width / 2
-    const centerY = rect.top + rect.height / 2
-    rotateY.set(((e.clientX - centerX) / (rect.width / 2)) * 5)
-    rotateX.set(-((e.clientY - centerY) / (rect.height / 2)) * 5)
-  }
-
-  const handleMouseLeave = () => {
-    rotateX.set(0)
-    rotateY.set(0)
-  }
+  const Template = findTemplate("template1")?.Component
 
   return (
-    <div className="relative flex justify-center">
-      <motion.div
-        initial={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.85, rotate: -6 }}
-        animate={prefersReducedMotion ? undefined : { opacity: 1, scale: 1, rotate: 0 }}
-        transition={{ type: "spring", stiffness: 100, damping: 20, delay: 0.3 }}
-        className="relative w-full max-w-lg"
-      >
-        {!prefersReducedMotion && (
-          <motion.div
-            className="absolute inset-0 bg-[#6366F1]/25 blur-[90px] rounded-full scale-75"
-            animate={{ scale: [0.75, 0.85, 0.75], opacity: [0.3, 0.5, 0.3] }}
-            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-          />
-        )}
-
-        <motion.div
-          animate={prefersReducedMotion ? undefined : { y: [0, -14, 0] }}
-          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-          style={{ perspective: 1000 }}
+    <div className="relative mx-auto w-full max-w-[420px]">
+      <div className="relative rounded-3xl bg-white p-3 shadow-2xl shadow-[#1170CD]/15 border border-[#1B2A4A]/8">
+        <div
+          role="img"
+          aria-label="Sample resume using the Clean Professional template"
+          className="pointer-events-none relative h-[440px] select-none overflow-hidden rounded-2xl bg-white"
         >
-          <motion.div
-            className="relative bg-white rounded-3xl p-4 border-2 border-[#1B2A4A]/8 shadow-xl"
-            style={prefersReducedMotion ? undefined : { rotateX, rotateY, transformStyle: "preserve-3d" }}
-            onMouseMove={handleMouseMove}
-            onMouseLeave={handleMouseLeave}
-          >
-            <div className="relative aspect-[3/4] rounded-xl overflow-hidden bg-[#F3F6FB]">
-              <img
-                src={featured.image}
-                alt="Resume template preview"
-                className="absolute inset-0 w-full h-full object-cover"
-              />
-            </div>
-          </motion.div>
-        </motion.div>
-      </motion.div>
+          {Template && (
+            <ResumePreview>
+              <Template data={SAMPLE_RESUME_DATA} />
+            </ResumePreview>
+          )}
+          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white to-transparent" />
+        </div>
+      </div>
+
+      <div className="absolute -bottom-4 -right-2 sm:-right-6 flex items-center gap-2.5 rounded-2xl border border-[#1B2A4A]/8 bg-white px-4 py-3 shadow-xl">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#1170CD]/10">
+          <Check className="h-5 w-5 text-[#1170CD]" />
+        </span>
+        <span className="text-sm font-semibold leading-tight text-[#0F1E38]">
+          ATS
+          <br />
+          <span className="text-[#1170CD]">Friendly</span>
+        </span>
+      </div>
     </div>
   )
 }
@@ -1300,8 +1227,6 @@ export default function HeroSection() {
     })
   }
 
-  const headlineLines = ["Apply ka work?", "Kursoha bataa"]
-
   return (
     <>
       <HeroNav />
@@ -1309,113 +1234,110 @@ export default function HeroSection() {
       <section className="relative bg-[#EFF2F9] min-h-screen overflow-hidden">
         {/* Ambient animated background */}
         <div className="pointer-events-none absolute inset-0 z-0">
-          <GradientWaves
-            horizonColor="#6366F1"
-            waveColor="#F2F7FC"
-            crestColor="#9698f4"
-            speed={0.4}
-            amplitude={2.5}
-            waveScale={0.6}
-            waveRatio={0.9}
-            swell={35}
-            turbulence={20}
-            tilt={1.11}
-            zoom={1}
-            height={5.5}
-            fogDepth={15}
-            detail="medium"
-            brightness={1}
-            opacity={0.55}
-            mouseInteraction
-            parallaxStrength={0.5}
-            grain
-            grainIntensity={0.05}
-          />
+            {/* Soft static background */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0"
+          style={{
+            background:
+              "radial-gradient(55% 45% at 88% 8%, rgba(17,112,205,0.20), transparent 70%)," +
+              "radial-gradient(45% 40% at 5% 95%, rgba(99,102,241,0.16), transparent 70%)," +
+              "radial-gradient(40% 35% at 60% 60%, rgba(17,112,205,0.08), transparent 70%)",
+          }}
+        />
         </div>
 
         <div
           id="hero-content"
-          className="relative z-10 max-w-[1180px] 2xl:max-w-[1320px] mx-auto px-6 sm:px-7 pt-24 sm:pt-28 lg:pt-16 pb-16 sm:pb-20 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-start lg:items-center"
+          className="relative z-10 max-w-[1180px] 2xl:max-w-[1320px] mx-auto px-6 sm:px-7 pt-28 sm:pt-32 lg:pt-28 pb-20 sm:pb-24 grid grid-cols-1 lg:grid-cols-2 gap-14 lg:gap-16 items-center"
         >
-          {/* Text block: badge, headline, description, CTAs */}
-          <div className="lg:col-start-1 lg:row-start-1">
+          <div>
+            <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#1170CD]/15 bg-white/80 px-3.5 py-1.5 text-xs font-medium text-[#1170CD] shadow-sm">
+              <Zap className="h-3.5 w-3.5" />
+              Resume Maker. Simplified.
+            </span>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl 2xl:text-7xl font-bold leading-[1.05] tracking-tight text-[#0F1E38] mb-5">
-              {headlineLines.map((line, i) => (
-                <span key={line} className="block overflow-hidden">
-                  <motion.span
-                    className="block"
-                    initial={prefersReducedMotion ? undefined : { y: "100%" }}
-                    animate={prefersReducedMotion ? undefined : { y: 0 }}
-                    transition={{ duration: 0.7, ease: [0.25, 0.4, 0.25, 1], delay: 0.15 + i * 0.1 }}
-                  >
-                    {line}
-                  </motion.span>
-                </span>
-              ))}
+            <h1 className="mb-5 text-4xl sm:text-5xl lg:text-6xl 2xl:text-7xl font-bold leading-[1.05] tracking-tight text-[#0F1E38]">
+              <span className="block overflow-hidden">
+                <motion.span
+                  className="block"
+                  initial={prefersReducedMotion ? undefined : { y: "100%" }}
+                  animate={prefersReducedMotion ? undefined : { y: 0 }}
+                  transition={{ duration: 0.7, ease: [0.25, 0.4, 0.25, 1], delay: 0.1 }}
+                >
+                  Apply ka work?
+                </motion.span>
+              </span>
+              <span className="block overflow-hidden">
+                <motion.span
+                  className="block"
+                  initial={prefersReducedMotion ? undefined : { y: "100%" }}
+                  animate={prefersReducedMotion ? undefined : { y: 0 }}
+                  transition={{ duration: 0.7, ease: [0.25, 0.4, 0.25, 1], delay: 0.2 }}
+                >
+                  <span className="text-[#1170CD]">Kursoha</span> bata-a
+                </motion.span>
+              </span>
             </h1>
 
-            <motion.p
-              initial={prefersReducedMotion ? undefined : { opacity: 0, y: 20 }}
-              animate={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.4 }}
-              className="text-lg text-[#425066] leading-relaxed max-w-[46ch] mb-8"
-            >                                                 
-              Kursoha help you scans job descriptions, tailors your ATS resume instantly, auto-fills application forms, 
-              and tracks your interviews local or global.
-            </motion.p>
+            <p className="mb-8 max-w-[46ch] text-lg leading-relaxed text-[#425066]">
+              Kursoha scans job descriptions, tailors your resume honestly, and tracks every
+              application, <span className="font-semibold text-[#0F1E38]">local or global.</span>
+            </p>
 
-            <motion.div
-              initial={prefersReducedMotion ? undefined : { opacity: 0, y: 20 }}
-              animate={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.5 }}
-              className="flex flex-wrap gap-3"
-            >
-              <motion.button
+            <div className="flex flex-wrap gap-3">
+              <button
                 onClick={() => router.push("/login")}
-                whileHover={prefersReducedMotion ? undefined : { scale: 1.02 }}
-                whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
-                transition={{ type: "spring", stiffness: 400, damping: 17 }}
-                className="group relative overflow-hidden bg-[#1170CD] hover:bg-[#0F5FB3] text-white font-semibold px-7 py-3.5 rounded-lg transition-colors flex items-center gap-2"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-[#1A7BE0] to-[#0F5FB3] px-7 py-3.5 font-semibold text-white shadow-lg shadow-[#1170CD]/30 transition hover:brightness-110 active:scale-[0.98]"
               >
-                {!prefersReducedMotion && (
-                  <motion.span
-                    className="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-full"
-                    whileHover={{ x: "200%" }}
-                    transition={{ duration: 0.6 }}
-                  />
-                )}
-                <span className="relative z-10">Start for free</span>
-                <ArrowRight className="relative z-10 w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-              </motion.button>
-              <motion.button
+                <Rocket className="h-4 w-4" />
+                Start now
+                <ArrowRight className="h-4 w-4" />
+              </button>
+              <button
                 onClick={scrollToTemplates}
-                whileHover={prefersReducedMotion ? undefined : { scale: 1.02 }}
-                whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
-                transition={{ type: "spring", stiffness: 400, damping: 17 }}
-                className="bg-white hover:bg-[#F3F6FB] border border-[#1B2A4A]/12 text-[#0F1E38] font-semibold px-6 py-3.5 rounded-lg transition-colors"
-                >
+                className="inline-flex items-center gap-2 rounded-xl border border-[#1B2A4A]/10 bg-white px-6 py-3.5 font-semibold text-[#0F1E38] shadow-sm transition hover:bg-[#F3F6FB] active:scale-[0.98]"
+              >
+                <LayoutGrid className="h-4 w-4 text-[#1170CD]" />
                 Browse templates
-              </motion.button>
-            </motion.div>
+              </button>
+            </div>
           </div>
 
-          {/* Visual: template showcase — appears between CTAs and metrics on
-              mobile (DOM order), beside them on desktop (grid placement). */}
-          <div className="order-none lg:col-start-2 lg:row-start-1 lg:self-center">
             <HeroResumeVisual />
           </div>
+      </section>
+        <section id="templates" className="relative overflow-hidden bg-[#F5F8FD] py-20 sm:py-28">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(45% 40% at 100% 30%, rgba(17,112,205,0.12), transparent 70%)," +
+              "radial-gradient(40% 35% at 0% 80%, rgba(99,102,241,0.10), transparent 70%)",
+          }}
+        />
+        <div className="relative mx-auto mb-12 max-w-[1180px] px-6 text-center sm:px-7">
+          <div className="mb-3 flex items-center justify-center gap-3 text-[#1170CD]">
+            <span className="h-px w-10 bg-[#1170CD]/40" />
+            <span className="text-xs font-semibold uppercase tracking-[0.15em]">Our Templates</span>
+            <span className="h-px w-10 bg-[#1170CD]/40" />
+          </div>
+          <h2 className="text-3xl font-bold tracking-tight text-[#0F1E38] sm:text-4xl">
+            Find the <span className="text-[#1170CD]">perfect</span> template
+          </h2>
+          <p className="mt-3 text-[#425066]">
+            Modern, professional, and ATS-friendly layouts for every career.
+          </p>
+        </div>
+        <div className="relative">
+          <TemplateShowcase />
         </div>
       </section>
-       <section id="templates" className="relative bg-[#D8DBF8] py-20 sm:py-28 overflow-hidden">
-        <div className="max-w-[1180px] mx-auto px-6 sm:px-7 text-center mb-12">
-          <span className="text-[#1170CD] text-xs font-semibold tracking-[0.15em] uppercase">
-            Our Templates
-          </span>
-        </div>
-        <TemplateShowcase />
-      </section>
-      <HowItWorksSection />
-    </>     
+        <HowItWorksSection />
+      <div className="bg-[#F5F8FD]">
+        <SiteFooter />
+      </div>
+    </>
   ) 
 }
